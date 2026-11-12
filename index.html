@@ -2,7 +2,12 @@
 
 <title>Is het al passietijd?</title>
 
+<meta name="color-scheme" content="light dark">
+
 <style>
+:root {
+    color-scheme: light dark;
+}
 body {
     color: black;
     background-color: white;
@@ -11,6 +16,12 @@ body {
     font-family: -apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     -webkit-text-size-adjust: 100%;
     margin: 0;
+}
+@media (prefers-color-scheme: dark) {
+    body {
+        color: white;
+        background-color: black;
+    }
 }
 small {
     font-size: 20%;
@@ -26,6 +37,19 @@ small {
     40%{color: yellow;}
     60%{color: green;}
     100%{color: blue;}
+}
+@media (prefers-color-scheme: dark) {
+    .rainbow {
+        animation-name: rainbow-dark;
+    }
+}
+@keyframes rainbow-dark {
+    0%{color: orange;}
+    10%{color: violet;}
+    20%{color: tomato;}
+    40%{color: yellow;}
+    60%{color: lime;}
+    100%{color: deepskyblue;}
 }
 </style>
 
