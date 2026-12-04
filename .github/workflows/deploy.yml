@@ -1,0 +1,24 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: eidra-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - run: node --test
+    - uses: Q42/eidra-app-platform-action@d179bc25e494b76c5f6127db9ae2cbfe6d2328c3 # v2.0.1
+      with:
+        project: ishetalpassietijd
