@@ -1,18 +1,24 @@
-// A known passietijd Friday used as the biweekly anchor.
-const REFERENCE_DATE = new Date(2026, 0, 23); // Fri 23 Jan 2026
+// Passietijd is on Fridays in odd ISO weeks, except in these ISO week-numbering
+// years, where it is on Fridays in even weeks.
+const EVEN_WEEK_YEARS = new Set([2026]);
 
-// Exceptions: dates where passietijd is moved from its regular Friday.
-// Each entry maps the cancelled date (YYYY-MM-DD) to its replacement (YYYY-MM-DD).
-const EXCEPTIONS = {
-    '2026-03-20': '2026-03-16', // Moved from Fri to Mon
+// Days that deviate from the regular schedule (YYYY-MM-DD): true adds a
+// passietijd day, false cancels one.
+// This repo is public, so leave out the reason when it is not public knowledge.
+const OVERRIDES = {
+    '2026-03-16': true,  // Moved from Fri 20 Mar
+    '2026-03-20': false,
+    '2026-12-25': false, // Christmas Day
+    '2027-06-25': false,
 };
 
 // w00tcamp is the yearly Q42 hackathon and counts as passietijd.
 // Bounds are Amsterdam wall-clock time, matching how isPassietijd compares.
 // Add a new entry each year.
 const W00TCAMPS = [
-    { start: new Date(2026, 10, 12, 13, 0), end: new Date(2026, 10, 13, 20, 30) }, // Thu 12 Nov 13:00 - Fri 13 Nov 20:30
-];
+    ['2026-11-12T13:00', '2026-11-13T20:30'],
+    ['2027-11-11T13:00', '2027-11-12T20:30'],
+].map(([start, end]) => ({ start: new Date(start), end: new Date(end) }));
 
 function toAmsterdamTime(now) {
     return new Date(now.toLocaleString("en-US", { timeZone: "Europe/Amsterdam" }));
@@ -30,13 +36,33 @@ export function isW00tcamp(now) {
 }
 
 /**
+ * Returns the ISO 8601 week-numbering year and week of the given local date.
+ *
+ * @param {Date} date
+ * @returns {{ year: number, week: number }}
+ */
+export function isoWeek(date) {
+    const thursday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const dayOfWeek = (thursday.getDay() + 6) % 7; // Monday = 0
+    thursday.setDate(thursday.getDate() - dayOfWeek + 3);
+    const year = thursday.getFullYear();
+    const dayOfYear = Math.round((thursday - new Date(year, 0, 1)) / 86400000);
+    return { year, week: Math.floor(dayOfYear / 7) + 1 };
+}
+
+function isRegularPassietijd(date) {
+    if (date.getDay() !== 5) return false;
+    const { year, week } = isoWeek(date);
+    return week % 2 === (EVEN_WEEK_YEARS.has(year) ? 0 : 1);
+}
+
+/**
  * Determines whether it is currently passietijd.
  *
- * Passietijd occurs every two weeks on Friday, anchored to a known reference
- * date (23 Jan 2026). Some dates may be moved to a different day; these are
- * listed as exceptions above.
+ * Passietijd is on Fridays in odd ISO weeks (even weeks in 2026), adjusted by
+ * the overrides above. w00tcamp also counts as passietijd.
  *
- * The check is evaluated in the Europe/Amsterdam timezone 
+ * The check is evaluated in the Europe/Amsterdam timezone
  * because that's where all Q42 offices are located.
  *
  * @param {Date} now - The current date/time to check.
@@ -45,29 +71,7 @@ export function isW00tcamp(now) {
 export function isPassietijd(now) {
     if (isW00tcamp(now)) return true;
 
-    const timeInAmsterdam = toAmsterdamTime(now);
-    const today = formatDate(timeInAmsterdam);
-
-    // Check if today is an exception replacement date
-    for (const cancelled in EXCEPTIONS) {
-        if (EXCEPTIONS[cancelled] === today) return true;
-    }
-
-    // Check if today is a cancelled date
-    if (EXCEPTIONS[today]) return false;
-
-    // Check if today is a regular biweekly Friday
-    const isFriday = timeInAmsterdam.getDay() === 5;
-    if (!isFriday) return false;
-
-    timeInAmsterdam.setHours(0, 0, 0, 0);
-    const diffDays = Math.round((timeInAmsterdam - REFERENCE_DATE) / 86400000);
-    return diffDays % 14 === 0;
-}
-
-function formatDate(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + day;
+    // Swedish formats dates as YYYY-MM-DD.
+    const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+    return OVERRIDES[today] ?? isRegularPassietijd(toAmsterdamTime(now));
 }
